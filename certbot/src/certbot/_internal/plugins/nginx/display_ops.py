@@ -1,7 +1,6 @@
 """Contains UI methods for Nginx operations."""
 import logging
-from typing import Iterable
-from typing import Optional
+from collections.abc import Iterable
 
 from certbot.display import util as display_util
 from certbot._internal.plugins.nginx.obj import VirtualHost
@@ -9,7 +8,7 @@ from certbot._internal.plugins.nginx.obj import VirtualHost
 logger = logging.getLogger(__name__)
 
 
-def select_vhost_multiple(vhosts: Optional[Iterable[VirtualHost]]) -> list[VirtualHost]:
+def select_vhost_multiple(vhosts: Iterable[VirtualHost] | None) -> list[VirtualHost]:
     """Select multiple Vhosts to install the certificate for
     :param vhosts: Available Nginx VirtualHosts
     :type vhosts: :class:`list` of type `~obj.Vhost`

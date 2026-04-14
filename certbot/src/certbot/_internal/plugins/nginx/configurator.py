@@ -9,13 +9,11 @@ import socket
 import subprocess
 import tempfile
 import time
+from collections.abc import Callable
+from collections.abc import Iterable
+from collections.abc import Mapping
+from collections.abc import Sequence
 from typing import Any
-from typing import Callable
-from typing import Iterable
-from typing import Mapping
-from typing import Optional
-from typing import Sequence
-from typing import Union
 from typing import cast
 
 from acme import challenges
@@ -105,7 +103,7 @@ class NginxConfigurator(common.Configurator):
         self.save_notes = ""
 
         # For creating new vhosts if no names match
-        self.new_vhost: Optional[obj.VirtualHost] = None
+        self.new_vhost: obj.VirtualHost | None = None
 
         # List of vhosts configured per wildcard domain on this run.
         # used by deploy_cert() and enhance()
@@ -277,7 +275,7 @@ class NginxConfigurator(common.Configurator):
         self.save_notes += "\tssl_certificate_key %s\n" % key_path
 
     def _choose_vhosts_wildcard(self, domain: str, prefer_ssl: bool,
-                                no_ssl_filter_port: Optional[str] = None) -> list[obj.VirtualHost]:
+                                no_ssl_filter_port: str | None = None) -> list[obj.VirtualHost]:
         """Prompts user to choose vhosts to install a wildcard certificate for"""
         if prefer_ssl:
             vhosts_cache = self._wildcard_vhosts
@@ -473,7 +471,7 @@ class NginxConfigurator(common.Configurator):
         return self._rank_matches_by_name_and_ssl(vhost_list, target_name)
 
     def _select_best_name_match(self,
-                                matches: Sequence[Mapping[str, Any]]) -> Optional[obj.VirtualHost]:
+                                matches: Sequence[Mapping[str, Any]]) -> obj.VirtualHost | None:
         """Returns the best name match of a ranked list of vhosts.
 
         :param list matches: list of dicts containing the vhost, the matching name,
@@ -791,7 +789,7 @@ class NginxConfigurator(common.Configurator):
         return ['redirect', 'ensure-http-header', 'staple-ocsp']
 
     def enhance(self, domain: str, enhancement: str,
-                options: Optional[Union[str, list[str]]] = None) -> None:
+                options: str | list[str] | None = None) -> None:
         """Enhance configuration.
 
         :param str domain: domain to enhance
@@ -812,7 +810,7 @@ class NginxConfigurator(common.Configurator):
         test_redirect_block = _test_block_from_block(_redirect_block_for_domain(domain))
         return vhost.contains_list(test_redirect_block)
 
-    def _set_http_header(self, domain: str, header_substring: Union[str, list[str], None]) -> None:
+    def _set_http_header(self, domain: str, header_substring: str | list[str] | None) -> None:
         """Enables header identified by header_substring on domain.
 
         If the vhost is listening plaintextishly, separates out the relevant
@@ -861,7 +859,7 @@ class NginxConfigurator(common.Configurator):
         self.parser.add_server_directives(
             vhost, redirect_block, insert_at_top=True)
 
-    def _split_block(self, vhost: obj.VirtualHost, only_directives: Optional[list[str]] = None
+    def _split_block(self, vhost: obj.VirtualHost, only_directives: list[str] | None = None
                      ) -> tuple[obj.VirtualHost, obj.VirtualHost]:
         """Splits this "virtual host" (i.e. this nginx server block) into
         separate HTTP and HTTPS blocks.
@@ -896,7 +894,7 @@ class NginxConfigurator(common.Configurator):
         return http_vhost, vhost
 
     def _enable_redirect(self, domain: str,
-                         unused_options: Optional[Union[str, list[str]]]) -> None:
+                         unused_options: str | list[str] | None) -> None:
         """Redirect all equivalent HTTP traffic to ssl_vhost.
 
         If the vhost is listening plaintextishly, separate out the
@@ -953,7 +951,7 @@ class NginxConfigurator(common.Configurator):
                 self.DEFAULT_LISTEN_PORT, vhost.filep)
 
     def _enable_ocsp_stapling(self, domain: str,
-                              chain_path: Optional[Union[str, list[str]]]) -> None:
+                              chain_path: str | list[str] | None) -> None:
         """Include OCSP response in TLS handshake
 
         :param str domain: domain to enable OCSP response for
@@ -972,7 +970,7 @@ class NginxConfigurator(common.Configurator):
             self._enable_ocsp_stapling_single(vhost, chain_path)
 
     def _enable_ocsp_stapling_single(self, vhost: obj.VirtualHost,
-                                     chain_path: Optional[str]) -> None:
+                                     chain_path: str | None) -> None:
         """Include OCSP response in TLS handshake
 
         :param str vhost: vhost to enable OCSP response for
@@ -1143,7 +1141,7 @@ class NginxConfigurator(common.Configurator):
     ###################################################
     # Wrapper functions for Reverter class (Installer)
     ###################################################
-    def save(self, title: Optional[str] = None, temporary: bool = False) -> None:
+    def save(self, title: str | None = None, temporary: bool = False) -> None:
         """Saves all changes to the configuration files.
 
         :param str title: The title of the save. If a title is given, the
@@ -1220,7 +1218,7 @@ class NginxConfigurator(common.Configurator):
 
         """
         self._chall_out += len(achalls)
-        responses: list[Optional[challenges.ChallengeResponse]] = [None] * len(achalls)
+        responses: list[challenges.ChallengeResponse | None] = [None] * len(achalls)
         http_doer = http_01.NginxHttp01(self)
 
         for i, achall in enumerate(achalls):

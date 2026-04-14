@@ -6,11 +6,10 @@ raw lists of tokens from pyparsing. """
 
 import abc
 import logging
+from collections.abc import Callable
+from collections.abc import Iterator
+from collections.abc import Sequence
 from typing import Any
-from typing import Callable
-from typing import Iterator
-from typing import Optional
-from typing import Sequence
 
 from certbot import errors
 
@@ -28,7 +27,7 @@ class Parsable:
 
     __metaclass__ = abc.ABCMeta
 
-    def __init__(self, parent: Optional["Parsable"] = None):
+    def __init__(self, parent: "Parsable | None" = None):
         self._data: list[Any] = []
         self._tabs = None
         self.parent = parent
@@ -70,7 +69,7 @@ class Parsable:
 
     @abc.abstractmethod
     def iterate(self, expanded: bool = False,
-                match: Optional[Callable[["Parsable"], bool]] = None) -> Iterator[Any]:
+                match: Callable[["Parsable"], bool] | None = None) -> Iterator[Any]:
         """ Iterates across this object. If this object is a leaf object, only yields
         itself. If it contains references other parsing objects, and `expanded` is set,
         this function should first yield itself, then recursively iterate across all of them.
@@ -127,7 +126,7 @@ class Statements(Parsable):
     an extra `_trailing_whitespace` string to keep track of the whitespace that does not
     precede any more statements.
     """
-    def __init__(self, parent: Optional[Parsable] = None):
+    def __init__(self, parent: Parsable | None = None):
         super().__init__(parent)
         self._trailing_whitespace = None
 
@@ -179,7 +178,7 @@ class Statements(Parsable):
         return data
 
     def iterate(self, expanded: bool = False,
-                match: Optional[Callable[["Parsable"], bool]] = None) -> Iterator[Any]:
+                match: Callable[["Parsable"], bool] | None = None) -> Iterator[Any]:
         """ Combines each statement's iterator.  """
         for elem in self._data:
             yield from elem.iterate(expanded, match)
@@ -225,7 +224,7 @@ class Sentence(Parsable):
         self._data = raw_list
 
     def iterate(self, expanded: bool = False,
-                match: Optional[Callable[[Parsable], bool]] = None) -> Iterator[Any]:
+                match: Callable[[Parsable], bool] | None = None) -> Iterator[Any]:
         """ Simply yields itself. """
         if match is None or match(self):
             yield self
@@ -277,10 +276,10 @@ class Block(Parsable):
         names = ["block", " ", "name", " "]
         contents = [["\n    ", "content", " ", "1"], ["\n    ", "content", " ", "2"], "\n"]
     """
-    def __init__(self, parent: Optional[Parsable] = None) -> None:
+    def __init__(self, parent: Parsable | None = None) -> None:
         super().__init__(parent)
-        self.names: Optional[Sentence] = None
-        self.contents: Optional[Block] = None
+        self.names: Sentence | None = None
+        self.contents: Block | None = None
 
     @staticmethod
     def should_parse(lists: Any) -> bool:
@@ -301,7 +300,7 @@ class Block(Parsable):
         self.contents.set_tabs(tabs + "    ")
 
     def iterate(self, expanded: bool = False,
-                match: Optional[Callable[[Parsable], bool]] = None) -> Iterator[Any]:
+                match: Callable[[Parsable], bool] | None = None) -> Iterator[Any]:
         """ Iterator over self, and if expanded is set, over its contents. """
         if match is None or match(self):
             yield self
@@ -391,7 +390,7 @@ def _choose_parser(parent: Parsable, list_: Any) -> Parsable:
         "None of the parsing hooks succeeded, so we don't know how to parse this set of lists.")
 
 
-def parse_raw(lists_: Any, parent: Optional[Parsable] = None, add_spaces: bool = False) -> Parsable:
+def parse_raw(lists_: Any, parent: Parsable | None = None, add_spaces: bool = False) -> Parsable:
     """ Primary parsing factory function.
 
     :param list lists_: raw lists from pyparsing to parse.

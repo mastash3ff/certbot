@@ -5,14 +5,12 @@ import functools
 import glob
 import logging
 import re
+from collections.abc import Callable
+from collections.abc import Iterable
+from collections.abc import Mapping
+from collections.abc import Sequence
 from typing import Any
-from typing import Callable
 from typing import cast
-from typing import Iterable
-from typing import Mapping
-from typing import Optional
-from typing import Sequence
-from typing import Union
 
 import pyparsing
 
@@ -121,11 +119,11 @@ class NginxParser:
                     addr_to_ssl[addr_tuple] = addr.ssl or addr_to_ssl[addr_tuple]
         return addr_to_ssl
 
-    def _get_raw_servers(self) -> dict[str, Union[list[Any], UnspacedList]]:
+    def _get_raw_servers(self) -> dict[str, list[Any] | UnspacedList]:
         # pylint: disable=cell-var-from-loop
         """Get a map of unparsed all server blocks
         """
-        servers: dict[str, Union[list[Any], nginxparser.UnspacedList]] = {}
+        servers: dict[str, list[Any] | nginxparser.UnspacedList] = {}
         for filename, tree in self.parsed.items():
             servers[filename] = []
             srv = servers[filename]  # workaround undefined loop var in lambdas
@@ -348,7 +346,7 @@ class NginxParser:
             functools.partial(_update_or_add_directives, directives, insert_at_top))
 
     def remove_server_directives(self, vhost: obj.VirtualHost, directive_name: str,
-                                 match_func: Optional[Callable[[Any], bool]] = None) -> None:
+                                 match_func: Callable[[Any], bool] | None = None) -> None:
         """Remove all directives of type directive_name.
 
         :param :class:`~certbot._internal.plugins.nginx.obj.VirtualHost` vhost: The vhost
@@ -387,7 +385,7 @@ class NginxParser:
 
     def duplicate_vhost(self, vhost_template: obj.VirtualHost,
                         remove_singleton_listen_params: bool = False,
-                        only_directives: Optional[list[Any]] = None) -> obj.VirtualHost:
+                        only_directives: list[Any] | None = None) -> obj.VirtualHost:
         """Duplicate the vhost in the configuration files.
 
         :param :class:`~certbot._internal.plugins.nginx.obj.VirtualHost` vhost_template: The vhost
@@ -440,7 +438,7 @@ class NginxParser:
         return new_vhost
 
 
-def _parse_ssl_options(ssl_options: Optional[str]) -> list[UnspacedList]:
+def _parse_ssl_options(ssl_options: str | None) -> list[UnspacedList]:
     if ssl_options is not None:
         try:
             with open(ssl_options, "r", encoding="utf-8") as _file:
@@ -457,7 +455,7 @@ def _parse_ssl_options(ssl_options: Optional[str]) -> list[UnspacedList]:
 
 def _do_for_subarray(entry: list[Any], condition: Callable[[list[Any]], bool],
                      func: Callable[[list[Any], list[int]], None],
-                     path: Optional[list[int]] = None) -> None:
+                     path: list[int] | None = None) -> None:
     """Executes a function for a subarray of a nested array if it matches
     the given condition.
 
@@ -476,7 +474,7 @@ def _do_for_subarray(entry: list[Any], condition: Callable[[list[Any]], bool],
                 _do_for_subarray(item, condition, func, path + [index])
 
 
-def get_best_match(target_name: str, names: Iterable[str]) -> tuple[Optional[str], Optional[str]]:
+def get_best_match(target_name: str, names: Iterable[str]) -> tuple[str | None, str | None]:
     """Finds the best match for target_name out of names using the Nginx
     name-matching rules (exact > longest wildcard starting with * >
     longest wildcard ending with * > regex).
@@ -661,7 +659,7 @@ def _comment_out_directive(block: UnspacedList, location: int, include_location:
 
 
 def _find_location(block: UnspacedList, directive_name: str,
-                   match_func: Optional[Callable[[Any], bool]] = None) -> Optional[int]:
+                   match_func: Callable[[Any], bool] | None = None) -> int | None:
     """Finds the index of the first instance of directive_name in block.
        If no line exists, use None."""
     return next((index for index, line in enumerate(block) if (
@@ -691,7 +689,7 @@ def _add_directive(block: UnspacedList, directive: Sequence[Any], insert_at_top:
 
     directive_name = directive[0]
 
-    def can_append(loc: Optional[int], dir_name: str) -> bool:
+    def can_append(loc: int | None, dir_name: str) -> bool:
         """ Can we append this directive to the block? """
         return loc is None or (isinstance(dir_name, str)
                                and dir_name in REPEATABLE_DIRECTIVES)

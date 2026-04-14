@@ -3,14 +3,12 @@
 import copy
 import logging
 import operator
-import typing
+from collections.abc import Iterable
+from collections.abc import Iterator
 from typing import Any
 from typing import IO
-from typing import Iterable
-from typing import Iterator
 from typing import overload
 from typing import SupportsIndex
-from typing import Union
 
 from pyparsing import Combine
 from pyparsing import Forward
@@ -84,7 +82,7 @@ class RawNginxDumper:
     def __init__(self, blocks: list[Any]) -> None:
         self.blocks = blocks
 
-    def __iter__(self, blocks: typing.Optional[list[Any]] = None) -> Iterator[str]:
+    def __iter__(self, blocks: list[Any] | None = None) -> Iterator[str]:
         """Iterates the dumped nginx content."""
         blocks = blocks or self.blocks
         for b0 in blocks:
@@ -214,7 +212,7 @@ class UnspacedList(list[Any]):
     def __setslice__(self, *args: Any, **kwargs: Any) -> None:
         raise NotImplementedError("Slice operations on UnspacedLists not yet implemented")
 
-    def __setitem__(self, i: Union["SupportsIndex", slice], value: Any) -> None:
+    def __setitem__(self, i: "SupportsIndex | slice", value: Any) -> None:
         if isinstance(i, slice):
             raise NotImplementedError("Slice operations on UnspacedLists not yet implemented")
         item, spaced_item = self._coerce(value)
@@ -223,7 +221,7 @@ class UnspacedList(list[Any]):
             super().__setitem__(i, item)
         self.dirty = True
 
-    def __delitem__(self, i: Union["SupportsIndex", slice]) -> None:
+    def __delitem__(self, i: "SupportsIndex | slice") -> None:
         if isinstance(i, slice):
             raise NotImplementedError("Slice operations on UnspacedLists not yet implemented")
         self.spaced.__delitem__(self._spaced_position(i))

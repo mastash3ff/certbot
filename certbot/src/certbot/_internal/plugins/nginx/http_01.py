@@ -2,7 +2,6 @@
 
 import logging
 from typing import Any
-from typing import Optional
 from typing import TYPE_CHECKING
 
 from acme import challenges, messages
@@ -211,7 +210,7 @@ class NginxHttp01(common.ChallengePerformer):
         return location_directive
 
     def _make_or_mod_server_block(self, achall: KeyAuthorizationAnnotatedChallenge
-                                  ) -> Optional[list[Any]]:
+                                  ) -> list[Any] | None:
         """Modifies server blocks to respond to a challenge. Returns a new HTTP server block
            to add to the configuration if an existing one can't be found.
 
@@ -224,7 +223,7 @@ class NginxHttp01(common.ChallengePerformer):
         """
         http_vhosts, https_vhosts = self.configurator.choose_auth_vhosts(achall.identifier.value)
 
-        new_vhost: Optional[list[Any]] = None
+        new_vhost: list[Any] | None = None
         if not http_vhosts:
             # Couldn't find either a matching name+port server block
             # or a port+default_server block, so create a dummy block

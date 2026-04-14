@@ -1,9 +1,7 @@
 """Module contains classes used by the Nginx Configurator."""
 import re
+from collections.abc import Sequence
 from typing import Any
-from typing import Optional
-from typing import Sequence
-from typing import Union
 
 from certbot.plugins import common
 
@@ -263,8 +261,8 @@ class VirtualHost:
                 https="Yes" if self.ssl else "No"))
 
 
-def _find_directive(directives: Optional[Union[str, list[Any]]], directive_name: str,
-                    match_content: Optional[Any] = None) -> Optional[Any]:
+def _find_directive(directives: str | list[Any] | None, directive_name: str,
+                    match_content: Any | None = None) -> Any | None:
     """Find a directive of type directive_name in directives. If match_content is given,
        Searches for `match_content` in the directive arguments.
     """
